@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useTheme } from "next-themes";
 import { useRouter } from "next/navigation";
 
@@ -31,8 +31,21 @@ export default function Nav() {
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const router = useRouter();
+  const shortcutsTriggerRef = useRef<HTMLButtonElement>(null);
+  const shortcutsCloseRef = useRef<HTMLButtonElement>(null);
+  const shortcutsDialogRef = useRef<HTMLDivElement>(null);
+  const shortcutsWereOpenRef = useRef(false);
 
   useEffect(() => setMounted(true), []);
+
+  useEffect(() => {
+    if (showShortcuts) {
+      shortcutsCloseRef.current?.focus();
+    } else if (shortcutsWereOpenRef.current) {
+      shortcutsTriggerRef.current?.focus();
+    }
+    shortcutsWereOpenRef.current = showShortcuts;
+  }, [showShortcuts]);
 
   const toggleDark = useCallback(() => {
     setTheme(theme === "dark" ? "light" : "dark");
@@ -53,6 +66,7 @@ export default function Nav() {
       )
         return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (showShortcuts && e.key.toLowerCase() !== "escape") return;
       switch (e.key.toLowerCase()) {
         case "d":
           toggleDark();
@@ -74,7 +88,7 @@ export default function Nav() {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [toggleDark, toggleGrid, toggleShortcuts, router]);
+  }, [toggleDark, toggleGrid, toggleShortcuts, router, showShortcuts]);
 
   useEffect(() => {
     let el = document.getElementById("grid-overlay");
@@ -124,6 +138,7 @@ export default function Nav() {
               <IconButton
                 onClick={toggleDark}
                 title={isDark ? "light mode (D)" : "dark mode (D)"}
+                pressed={isDark}
               >
                 {mounted && isDark ? <SunIcon /> : <MoonIcon />}
               </IconButton>
@@ -132,10 +147,17 @@ export default function Nav() {
                   onClick={toggleGrid}
                   title="grid overlay (.)"
                   active={grid}
+                  pressed={grid}
                 >
                   <GridIcon />
                 </IconButton>
-                <IconButton onClick={toggleShortcuts} title="shortcuts (?)">
+                <IconButton
+                  onClick={toggleShortcuts}
+                  title="shortcuts (?)"
+                  pressed={showShortcuts}
+                  buttonRef={shortcutsTriggerRef}
+                  hasPopup="dialog"
+                >
                   <KeyboardIcon />
                 </IconButton>
               </div>
@@ -147,6 +169,7 @@ export default function Nav() {
             <IconButton
               onClick={toggleDark}
               title={isDark ? "light mode" : "dark mode"}
+              pressed={isDark}
             >
               {mounted && isDark ? <SunIcon /> : <MoonIcon />}
             </IconButton>
@@ -154,6 +177,8 @@ export default function Nav() {
               onClick={() => setMenuOpen((o) => !o)}
               className="p-1.5 rounded text-ink-soft dark:text-white/50 hover:bg-ink/5 dark:hover:bg-white/5"
               aria-label={menuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={menuOpen}
+              aria-controls="mobile-navigation-menu"
               data-cursor-hover
             >
               {menuOpen ? <CloseIcon /> : <HamburgerIcon />}
@@ -163,7 +188,7 @@ export default function Nav() {
 
         {/* Mobile menu */}
         {menuOpen && (
-          <div className="md:hidden border-t border-line dark:border-white/10 bg-paper/95 dark:bg-ink/95 backdrop-blur-sm px-5 py-4 flex flex-col gap-4">
+          <div id="mobile-navigation-menu" className="md:hidden border-t border-line dark:border-white/10 bg-paper/95 dark:bg-ink/95 backdrop-blur-sm px-5 py-4 flex flex-col gap-4">
             {NAV_LINKS.map(({ href, label }) => (
               <Link
                 key={label}
@@ -186,10 +211,31 @@ export default function Nav() {
         >
           <div className="absolute inset-0 bg-ink/30 dark:bg-ink/60 backdrop-blur-sm" />
           <div
+            ref={shortcutsDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="shortcuts-dialog-title"
+            tabIndex={-1}
+            onKeyDown={(event) => {
+              if (event.key !== "Tab") return;
+              const focusable = shortcutsDialogRef.current?.querySelectorAll<HTMLElement>(
+                'button, [href], [tabindex]:not([tabindex="-1"])',
+              );
+              if (!focusable?.length) return;
+              const first = focusable[0];
+              const last = focusable[focusable.length - 1];
+              if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+              } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+              }
+            }}
             className="relative bg-paper dark:bg-ink border border-line dark:border-white/10 rounded-md p-6 w-[calc(100vw-2rem)] max-w-sm shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <p className="font-mono text-[10px] uppercase tracking-widest text-muted dark:text-white/40 mb-4">
+            <p id="shortcuts-dialog-title" className="text-sm font-medium text-muted dark:text-white/60 mb-4">
               keyboard shortcuts
             </p>
             <div className="space-y-3">
@@ -215,7 +261,10 @@ export default function Nav() {
               ))}
             </div>
             <button
+              ref={shortcutsCloseRef}
+              type="button"
               onClick={() => setShowShortcuts(false)}
+              aria-label="Close keyboard shortcuts"
               className="absolute top-3 right-3 font-mono text-[11px] text-muted hover:text-ink dark:text-white/30 dark:hover:text-white"
             >
               esc
@@ -231,17 +280,28 @@ function IconButton({
   onClick,
   title,
   active,
+  pressed,
+  buttonRef,
+  hasPopup,
   children,
 }: {
   onClick: () => void;
   title: string;
   active?: boolean;
+  pressed?: boolean;
+  buttonRef?: React.Ref<HTMLButtonElement>;
+  hasPopup?: "dialog";
   children: React.ReactNode;
 }) {
   return (
     <button
+      ref={buttonRef}
+      type="button"
       onClick={onClick}
       title={title}
+      aria-label={title}
+      aria-pressed={pressed}
+      aria-haspopup={hasPopup}
       data-cursor-hover
       className={`p-1.5 rounded transition-colors hover:bg-ink/5 dark:hover:bg-white/5
                   ${active ? "text-fuchsia" : "text-ink-soft dark:text-white/50"}`}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useTheme } from "next-themes";
 import Image from "next/image";
 import {
@@ -27,7 +27,6 @@ const INITIAL_CENTER_WEB: [number, number] = [5, 12];
 const INITIAL_CENTER_MOBILE: [number, number] = [-95, 38];
 
 export default function TravelMap({ places }: { places: TravelPlace[] }) {
-  const router = useRouter();
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
 
@@ -210,9 +209,18 @@ export default function TravelMap({ places }: { places: TravelPlace[] }) {
                 }
               </Geographies>
 
-              {pins.map((pin) => (
-                <Marker key={pin.slug} coordinates={[pin.lon, pin.lat]}>
-                  <g
+              {pins.map((pin) => {
+                const isOpened = openedSlug === pin.slug;
+                const isSelected = selected?.slug === pin.slug;
+                const activatePin = () => {
+                  showPin(pin);
+                  setOpenedSlug(pin.slug);
+                  keepPin();
+                };
+
+                return (
+                  <Marker key={pin.slug} coordinates={[pin.lon, pin.lat]}>
+                    <g
                     ref={(element) => {
                       if (element) {
                         markerRefs.current.set(pin.slug, element);
@@ -221,6 +229,12 @@ export default function TravelMap({ places }: { places: TravelPlace[] }) {
                       }
                     }}
                     className="group cursor-pointer"
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`${pin.type === "pin" ? "Open photos for" : "Preview"} ${pin.name}`}
+                    aria-expanded={isSelected}
+                    aria-controls="travel-map-popup"
+                    aria-describedby={isSelected ? "travel-map-popup" : undefined}
                     data-cursor-hover
                     transform={`scale(${1 / zoom})`}
                     onMouseEnter={() => {
@@ -230,14 +244,18 @@ export default function TravelMap({ places }: { places: TravelPlace[] }) {
                       showPin(pin);
                     }}
                     onMouseLeave={() => {
-                      if (openedSlug === pin.slug) return;
+                      if (isOpened) return;
                       hidePin();
                     }}
-                    onClick={() => {
-                      showPin(pin);
-                      if (pin.type === "pin") {
-                        setOpenedSlug(pin.slug);
-                        keepPin();
+                    onFocus={() => showPin(pin)}
+                    onBlur={() => {
+                      if (!isOpened) hidePin();
+                    }}
+                    onClick={activatePin}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        activatePin();
                       }
                     }}
                   >
@@ -256,9 +274,10 @@ export default function TravelMap({ places }: { places: TravelPlace[] }) {
                     ) : (
                       <circle r={6} fill={pinFill} />
                     )}
-                  </g>
-                </Marker>
-              ))}
+                    </g>
+                  </Marker>
+                );
+              })}
             </ZoomableGroup>
           </ComposableMap>
 
@@ -292,7 +311,7 @@ export default function TravelMap({ places }: { places: TravelPlace[] }) {
           </div>
 
           <div className="absolute bottom-2.5 left-2.5 hidden font-mono text-xs text-muted dark:text-white/30 md:block">
-            scroll or drag to explore · hover over a pin to preview
+            scroll or drag to explore · hover, focus, or select a pin to preview
           </div>
         </div>
 
@@ -307,11 +326,7 @@ export default function TravelMap({ places }: { places: TravelPlace[] }) {
                 hidePin();
               }
             }}
-            onNavigate={
-              selected.type === "pin"
-                ? () => router.push(`/travel/${selected.slug}`)
-                : undefined
-            }
+            onNavigate={selected.type === "pin"}
           />
         )}
       </div>
@@ -348,7 +363,7 @@ type TravelMapPopupProps = {
   isDark: boolean;
   onKeep: () => void;
   onHide: () => void;
-  onNavigate?: () => void;
+  onNavigate?: boolean;
 };
 
 function TravelMapPopup({
@@ -359,8 +374,46 @@ function TravelMapPopup({
   onHide,
   onNavigate,
 }: TravelMapPopupProps) {
+  const cardContent = (
+    <>
+      {place.cover_url ? (
+        <div className="relative aspect-[4/3] w-full">
+          <Image
+            src={place.cover_url}
+            alt={place.name}
+            fill
+            sizes="100px"
+            className="object-cover"
+          />
+        </div>
+      ) : (
+        <div className="aspect-[4/3] w-full bg-gradient-to-br from-fuchsia/10 to-burnt/10" />
+      )}
+
+      <div className="px-1.5 py-1">
+        <div className="flex items-center justify-between gap-1">
+          <p className="min-w-0 truncate font-display text-[10px] font-medium leading-snug text-ink dark:text-white/80">
+            {place.name}
+          </p>
+
+          {place.type === "pin" && (
+            <MdOpenInNew
+              aria-hidden="true"
+              className="h-3 w-3 shrink-0 text-fuchsia"
+            />
+          )}
+        </div>
+
+        {place.date && (
+          <p className="mt-0.5 font-mono text-[7px] text-muted">{place.date}</p>
+        )}
+      </div>
+    </>
+  );
+
   return (
     <div
+      id="travel-map-popup"
       className="pointer-events-auto absolute z-20 w-[100px] md:w-[80px]"
       style={{
         left: position.x,
@@ -370,47 +423,19 @@ function TravelMapPopup({
       onMouseEnter={onKeep}
       onMouseLeave={onHide}
     >
-      <div
-        className={`overflow-hidden rounded-lg border border-line bg-paper shadow-2xl transition-colors dark:border-white/10 dark:bg-[#1E1F24] ${
-          onNavigate ? "cursor-pointer hover:border-fuchsia" : ""
-        }`}
-        onClick={onNavigate}
-      >
-        {place.cover_url ? (
-          <div className="relative aspect-[4/3] w-full">
-            <Image
-              src={place.cover_url}
-              alt={place.name}
-              fill
-              sizes="100px"
-              className="object-cover"
-            />
-          </div>
-        ) : (
-          <div className="aspect-[4/3] w-full bg-gradient-to-br from-fuchsia/10 to-burnt/10" />
-        )}
-
-        <div className="px-1.5 py-1">
-          <div className="flex items-center justify-between gap-1">
-            <p className="min-w-0 truncate font-display text-[10px] font-medium leading-snug text-ink dark:text-white/80">
-              {place.name}
-            </p>
-
-            {place.type === "pin" && (
-              <MdOpenInNew
-                aria-hidden="true"
-                className="h-3 w-3 shrink-0 text-fuchsia"
-              />
-            )}
-          </div>
-
-          {place.date && (
-            <p className="mt-0.5 font-mono text-[7px] text-muted">
-              {place.date}
-            </p>
-          )}
+      {onNavigate ? (
+        <Link
+          href={`/travel/${place.slug}`}
+          aria-label={`Open travel photos for ${place.name}`}
+          className="block overflow-hidden rounded-lg border border-line bg-paper shadow-2xl transition-colors hover:border-fuchsia dark:border-white/10 dark:bg-[#1E1F24]"
+        >
+          {cardContent}
+        </Link>
+      ) : (
+        <div className="overflow-hidden rounded-lg border border-line bg-paper shadow-2xl dark:border-white/10 dark:bg-[#1E1F24]">
+          {cardContent}
         </div>
-      </div>
+      )}
 
       <div className="flex justify-center">
         <div

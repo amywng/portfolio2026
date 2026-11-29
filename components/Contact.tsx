@@ -8,7 +8,7 @@ export default function Contact() {
 
       <div className="border border-line rounded-[28px] p-7 md:p-10 bg-gradient-to-br from-fuchsia/5 via-transparent to-burnt/5">
         <h2 className="font-display text-2xl md:text-3xl leading-none tracking-[-0.04em]">
-          thank you for visiting my portfolio.
+          thank you for visiting my portfolio
         </h2>
 
         <p className="mt-5 max-w-2xl text-[15px] leading-relaxed text-ink-soft dark:text-white/80">
@@ -17,7 +17,7 @@ export default function Contact() {
           chat!
         </p>
 
-        <div className="mt-8 flex flex-wrap items-center gap-2 md:gap-4 font-mono text-sm text-muted">
+        <div className="mt-8 flex flex-wrap items-center gap-2 md:gap-4 text-sm text-muted">
           <a
             href="mailto:acwng2@gmail.com"
             className="hover:text-fuchsia transition-colors"
@@ -33,7 +33,7 @@ export default function Contact() {
             className="hover:text-fuchsia transition-colors"
             data-cursor-hover
           >
-            github
+            GitHub
           </a>
           <span className="text-line">/</span>
           <a
@@ -43,7 +43,7 @@ export default function Contact() {
             className="hover:text-fuchsia transition-colors"
             data-cursor-hover
           >
-            linkedin
+            LinkedIn
           </a>
         </div>
       </div>

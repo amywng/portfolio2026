@@ -7,11 +7,11 @@ export default function CursorTrail() {
 
   useEffect(() => {
     const isTouch = window.matchMedia("(pointer: coarse)").matches;
-    const reducedMotion = window.matchMedia(
+    const reducedMotionPreference = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
-    ).matches;
+    );
     const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
-    if (isTouch || reducedMotion || isSafari) return;
+    if (isTouch || reducedMotionPreference.matches || isSafari) return;
 
     document.body.classList.add("cursor-none");
     const cursor = cursorRef.current;
@@ -31,7 +31,7 @@ export default function CursorTrail() {
     // Trail dots throttled to ~30ms
     let lastDot = 0;
     function onMoveTrail(e: PointerEvent) {
-      if (e.pointerType !== "mouse") return;
+      if (e.pointerType !== "mouse" || reducedMotionPreference.matches) return;
       const now = Date.now();
       if (now - lastDot < 30) return;
       lastDot = now;

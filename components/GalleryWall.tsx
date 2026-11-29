@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { moodboard, type MoodboardPiece } from "@/data/moodboard";
+import DecorativeVideo from "@/components/DecorativeVideo";
 
 const isVideo = (url: string) => /\.(mp4|mov|webm)$/i.test(url);
 
@@ -78,13 +79,9 @@ export default function GalleryWall() {
               <div className="w-full h-full bg-white p-1 border border-line">
                 <div className="relative w-full h-full overflow-hidden">
                   {isVideo(piece.imageUrl) ? (
-                    <video
+                    <DecorativeVideo
                       src={piece.imageUrl}
                       className="w-full h-full object-cover pointer-events-none"
-                      muted
-                      loop
-                      playsInline
-                      autoPlay
                     />
                   ) : (
                     <Image
@@ -101,13 +98,9 @@ export default function GalleryWall() {
             ) : (
               <div className="relative w-full h-full">
                 {isVideo(piece.imageUrl) ? (
-                  <video
+                  <DecorativeVideo
                     src={piece.imageUrl}
                     className="w-full h-full object-contain pointer-events-none"
-                    muted
-                    loop
-                    playsInline
-                    autoPlay
                   />
                 ) : (
                   <Image

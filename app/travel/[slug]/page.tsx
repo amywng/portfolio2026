@@ -27,7 +27,7 @@ export default async function TravelPlacePage({
     <main className="max-w-wide mx-auto px-4 md:px-7 pt-20 md:pt-28 pb-20 md:pb-28">
       <Link
         href="/travel"
-        className="inline-flex min-h-11 items-center font-mono text-sm md:text-xs text-muted hover:text-fuchsia transition-colors"
+        className="inline-flex min-h-11 items-center text-sm text-muted hover:text-fuchsia transition-colors"
         data-cursor-hover
       >
         ← travel
@@ -41,7 +41,7 @@ export default async function TravelPlacePage({
           {place.name}
         </h1>
         {place.date && (
-          <p className="font-mono text-[11px] text-muted mt-2">{place.date}</p>
+          <p className="text-sm text-muted mt-2">{place.date}</p>
         )}
       </div>
 
@@ -88,12 +88,12 @@ export default async function TravelPlacePage({
                   <>
                     {/* Desktop: hover overlay */}
                     <div className="absolute inset-0 bg-gradient-to-t from-ink/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity items-end p-3 hidden md:flex">
-                      <p className="font-mono text-[10px] text-paper">
+                      <p className="text-xs text-paper">
                         {img.caption}
                       </p>
                     </div>
                     {/* Mobile: always visible caption below */}
-                    <p className="mt-1.5 px-0.5 font-mono text-[10px] leading-relaxed text-muted md:hidden">
+                    <p className="mt-1.5 px-0.5 text-xs leading-relaxed text-muted md:hidden">
                       {img.caption}
                     </p>
                   </>

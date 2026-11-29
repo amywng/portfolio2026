@@ -4,6 +4,7 @@ import { useIsMobile } from "@/hooks/useIsMobile";
 import { ArtPiece } from "@/lib/db";
 import Image from "next/image";
 import { useRef, useState, useEffect } from "react";
+import DecorativeVideo from "@/components/DecorativeVideo";
 
 const isVideo = (url: string) => /\.(mp4|mov|webm)$/i.test(url);
 
@@ -86,14 +87,10 @@ export default function ArtGallery({ art }: { art: ArtPiece[] }) {
             data-cursor-hover
           >
             {isVideo(piece.url) ? (
-              <video
+              <DecorativeVideo
                 src={piece.url}
                 className="w-full h-auto block"
                 controls={Boolean(piece.audio)}
-                loop
-                playsInline
-                autoPlay
-                muted
               />
             ) : (
               <Image

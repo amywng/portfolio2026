@@ -6,6 +6,7 @@ import type { Song } from "@/lib/spotify";
 import type { Book, OnMyPlate, CurrentlyInto } from "@/lib/db";
 import { useTheme } from "next-themes";
 import { useIsMobile } from "@/hooks/useIsMobile";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 
 type Props = {
   recentlyPlayed: Song[];
@@ -38,21 +39,25 @@ function Tooltip({
   label,
   className,
   style,
+  id,
 }: {
   children: React.ReactNode;
   label: string;
   className?: string;
   style?: React.CSSProperties;
+  id?: string;
 }) {
   return (
     <div
+      id={id ?? (label === "recently played" ? "recently-played-tooltip" : undefined)}
+      role="tooltip"
       className={`absolute bottom-full mb-2 z-[100] pointer-events-none ${
         className ?? "left-1/2 -translate-x-1/2 w-64"
       }`}
       style={style}
     >
       <div className="bg-ink dark:bg-paper text-paper dark:text-ink rounded-md px-3 py-2.5 shadow-lg text-left">
-        <p className="font-mono text-[10px] uppercase tracking-widest text-fuchsia mb-1 font-semibold">
+        <p className="text-xs font-medium text-fuchsia mb-1">
           {label}
         </p>
 
@@ -75,10 +80,10 @@ function HeadphonesZone({
   const isMobile = useIsMobile();
   const current = songs[idx];
 
-  function handleClick(e: React.MouseEvent<HTMLDivElement>) {
+  function handleClick(e: React.MouseEvent<HTMLButtonElement>) {
     e.stopPropagation();
 
-    setIdx((i) => (i + 1) % songs.length);
+    if (songs.length > 0) setIdx((i) => (i + 1) % songs.length);
 
     setActiveTooltip((currentTooltip) =>
       currentTooltip?.type === "headphones"
@@ -90,26 +95,38 @@ function HeadphonesZone({
   return (
     <div
       className="
-        absolute cursor-pointer rounded-full z-10
+        absolute rounded-full z-10
         top-[61%] left-[68%] w-[24%] h-[18%]
         md:top-[60%] md:left-[69%] md:w-[15%] md:h-[30%]
       "
-      onMouseEnter={() => {
-        if (!isMobile) {
-          setActiveTooltip({ type: "headphones" });
-        }
-      }}
-      onMouseLeave={() => {
-        if (!isMobile) {
-          setActiveTooltip(null);
-        }
-      }}
-      onClick={handleClick}
-      data-cursor-hover
     >
+      <button
+        type="button"
+        aria-label={`Cycle recently played tracks${current ? `; currently ${current.title ?? "unknown track"} by ${current.artist ?? "unknown artist"}` : ""}`}
+        aria-expanded={activeTooltip?.type === "headphones"}
+        aria-controls="recently-played-tooltip"
+        aria-describedby={activeTooltip?.type === "headphones" ? "recently-played-tooltip" : undefined}
+        disabled={songs.length === 0}
+        className="absolute inset-0 rounded-full border-0 bg-transparent p-0 text-left"
+        onMouseEnter={() => {
+          if (!isMobile) {
+            setActiveTooltip({ type: "headphones" });
+          }
+        }}
+        onMouseLeave={() => {
+          if (!isMobile) {
+            setActiveTooltip(null);
+          }
+        }}
+        onFocus={() => setActiveTooltip({ type: "headphones" })}
+        onBlur={() => setActiveTooltip(null)}
+        onClick={handleClick}
+        data-cursor-hover
+      />
       {activeTooltip?.type === "headphones" && current && (
         <Tooltip
           label="recently played"
+          id="recently-played-tooltip"
           className={isMobile ? "w-40 z-10" : "w-48"}
           style={
             isMobile
@@ -216,7 +233,7 @@ function LaptopZone({
         return (
           <div
             key={item.id}
-            className="absolute cursor-pointer"
+            className="absolute"
             style={{
               top: slot.top,
               left: slot.left,
@@ -224,50 +241,54 @@ function LaptopZone({
               transform: `rotate(${slot.rotate}deg)`,
               zIndex: 12,
             }}
-            onMouseEnter={() => {
-              if (!isMobile) {
-                setActiveTooltip({
-                  type: "sticker",
-                  id: item.id,
-                });
-              }
-            }}
-            onMouseLeave={() => {
-              if (!isMobile) {
-                setActiveTooltip(null);
-              }
-            }}
-            onClick={(e) => {
-              e.stopPropagation();
-
-              setActiveTooltip((current) =>
-                current?.type === "sticker" && current.id === item.id
-                  ? null
-                  : {
-                      type: "sticker",
-                      id: item.id,
-                    },
-              );
-            }}
-            data-cursor-hover
           >
             {isActive && (
-              <Tooltip label={item.category} className="w-36">
+              <Tooltip
+                label={item.category}
+                className="w-36"
+                id={`sticker-tooltip-${item.id}`}
+              >
                 <p className="font-mono text-[10px] leading-snug">
                   {item.text}
                 </p>
               </Tooltip>
             )}
 
-            {item.sticker && (
-              <Image
-                src={item.sticker}
-                alt={item.text}
-                width={stickerW}
-                height={stickerW}
-                className="w-full h-auto"
-              />
-            )}
+            <button
+              type="button"
+              aria-label={`Show details for ${item.text}`}
+              aria-expanded={isActive}
+              aria-controls={`sticker-tooltip-${item.id}`}
+              aria-describedby={isActive ? `sticker-tooltip-${item.id}` : undefined}
+              className="relative block cursor-pointer border-0 bg-transparent p-0 text-left"
+              onMouseEnter={() => {
+                if (!isMobile) {
+                  setActiveTooltip({ type: "sticker", id: item.id });
+                }
+              }}
+              onMouseLeave={() => {
+                if (!isMobile) {
+                  setActiveTooltip(null);
+                }
+              }}
+              onFocus={() => setActiveTooltip({ type: "sticker", id: item.id })}
+              onBlur={() => setActiveTooltip(null)}
+              onClick={(e) => {
+                e.stopPropagation();
+                setActiveTooltip({ type: "sticker", id: item.id });
+              }}
+              data-cursor-hover
+            >
+              {item.sticker && (
+                <Image
+                  src={item.sticker}
+                  alt={item.text}
+                  width={stickerW}
+                  height={stickerW}
+                  className="w-full h-auto"
+                />
+              )}
+            </button>
           </div>
         );
       })}
@@ -294,15 +315,11 @@ function BookStack({
   const hoveredBook = activeTooltip?.type === "book" ? activeTooltip.id : null;
 
   function handleBookClick(
-    e: React.MouseEvent<HTMLDivElement>,
+    e: React.MouseEvent<HTMLButtonElement>,
     id: "reading" | "finished",
   ) {
     e.stopPropagation();
-    setActiveTooltip((current) =>
-      current?.type === "book" && current.id === id
-        ? null
-        : { type: "book", id },
-    );
+    setActiveTooltip({ type: "book", id });
   }
 
   return (
@@ -315,6 +332,8 @@ function BookStack({
     >
       {hoveredBook && (
         <div
+          id="book-tooltip"
+          role="tooltip"
           className="absolute z-[100] w-48 md:w-64 rotate-12"
           style={
             isMobile
@@ -331,7 +350,7 @@ function BookStack({
           }
         >
           <div className="bg-ink dark:bg-paper text-paper dark:text-ink rounded-md px-3 py-2.5 shadow-lg text-left pointer-events-none">
-            <p className="font-mono text-[10px] uppercase tracking-widest text-fuchsia mb-1 font-semibold">
+            <p className="text-xs font-medium text-fuchsia mb-1">
               {hoveredBook === "reading"
                 ? "currently reading"
                 : "recently finished"}
@@ -377,8 +396,13 @@ function BookStack({
       )}
 
       {recent?.cover_url && (
-        <div
-          className="absolute cursor-pointer"
+        <button
+          type="button"
+          aria-label={`Show details for recently finished book ${recent.title}`}
+          aria-expanded={hoveredBook === "finished"}
+          aria-controls="book-tooltip"
+          aria-describedby={hoveredBook === "finished" ? "book-tooltip" : undefined}
+          className="absolute cursor-pointer border-0 bg-transparent p-0 text-left"
           style={{
             top: offset,
             left: offset,
@@ -398,6 +422,10 @@ function BookStack({
               setActiveTooltip(null);
             }
           }}
+          onFocus={() =>
+            setActiveTooltip({ type: "book", id: "finished" })
+          }
+          onBlur={() => setActiveTooltip(null)}
           onClick={(e) => handleBookClick(e, "finished")}
           data-cursor-hover
         >
@@ -409,12 +437,17 @@ function BookStack({
             className="w-full h-auto rounded shadow-md"
             style={{ transform: "rotate(6deg)" }}
           />
-        </div>
+        </button>
       )}
 
       {reading?.cover_url && (
-        <div
-          className="absolute cursor-pointer"
+        <button
+          type="button"
+          aria-label={`Show details for currently reading ${reading.title}`}
+          aria-expanded={hoveredBook === "reading"}
+          aria-controls="book-tooltip"
+          aria-describedby={hoveredBook === "reading" ? "book-tooltip" : undefined}
+          className="absolute cursor-pointer border-0 bg-transparent p-0 text-left"
           style={{
             top: 0,
             left: 0,
@@ -434,6 +467,10 @@ function BookStack({
               setActiveTooltip(null);
             }
           }}
+          onFocus={() =>
+            setActiveTooltip({ type: "book", id: "reading" })
+          }
+          onBlur={() => setActiveTooltip(null)}
           onClick={(e) => handleBookClick(e, "reading")}
           data-cursor-hover
         >
@@ -445,7 +482,7 @@ function BookStack({
             className="w-full h-auto rounded shadow-lg hover:scale-105 transition-transform duration-200"
             style={{ transform: "rotate(-4deg)" }}
           />
-        </div>
+        </button>
       )}
     </div>
   );
@@ -462,16 +499,17 @@ function Plate({
 }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const isMobile = useIsMobile();
+  const reducedMotion = usePrefersReducedMotion();
 
   useEffect(() => {
-    if (items.length <= 1) return;
+    if (items.length <= 1 || reducedMotion) return;
 
     const interval = setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % items.length);
     }, 4800);
 
     return () => clearInterval(interval);
-  }, [items]);
+  }, [items, reducedMotion]);
 
   const activeItem = items[activeIndex];
 
@@ -490,6 +528,7 @@ function Plate({
       {isActive && (
         <Tooltip
           className="w-36"
+          id="plate-tooltip"
           style={
             isMobile
               ? {
@@ -526,8 +565,13 @@ function Plate({
         </Tooltip>
       )}
 
-      <div
-        className="relative cursor-pointer h-full w-full flex items-center justify-center p-4"
+      <button
+        type="button"
+        aria-label={`Show details for ${activeItem.dish}`}
+        aria-expanded={isActive}
+        aria-controls="plate-tooltip"
+        aria-describedby={isActive ? "plate-tooltip" : undefined}
+        className="relative cursor-pointer h-full w-full flex items-center justify-center border-0 bg-transparent p-4 text-left"
         data-cursor-hover
         onMouseEnter={() => {
           if (!isMobile) {
@@ -539,12 +583,11 @@ function Plate({
             setActiveTooltip(null);
           }
         }}
+        onFocus={() => setActiveTooltip({ type: "plate" })}
+        onBlur={() => setActiveTooltip(null)}
         onClick={(e) => {
           e.stopPropagation();
-
-          setActiveTooltip((current) =>
-            current?.type === "plate" ? null : { type: "plate" },
-          );
+          setActiveTooltip({ type: "plate" });
         }}
       >
         <Image
@@ -554,7 +597,24 @@ function Plate({
           height={80}
           className="h-full w-full object-contain transition-transform duration-500"
         />
-      </div>
+      </button>
+      {reducedMotion && items.length > 1 && (
+        <button
+          type="button"
+          aria-label={`Show next dish after ${activeItem.dish}`}
+          className="absolute bottom-1 right-1 z-20 rounded-full border border-line bg-paper/90 px-2 py-1 font-mono text-[10px] text-ink shadow dark:border-white/20 dark:bg-ink/90 dark:text-paper"
+          onClick={(event) => {
+            event.stopPropagation();
+            setActiveIndex((index) => (index + 1) % items.length);
+            setActiveTooltip({ type: "plate" });
+          }}
+        >
+          next
+        </button>
+      )}
+      <span className="sr-only" aria-live="polite">
+        {activeItem.dish}
+      </span>
     </div>
   );
 }
@@ -568,7 +628,10 @@ export default function Current({
 }: Props) {
   const computerStickers = into.filter((i) => i.location === "laptop");
 
-  const notepadItems = into.filter((i) => i.location === "notepad");
+  const notepadItems = into
+    .filter((i) => i.location === "notepad")
+    .sort((a, b) => b.created_at - a.created_at)
+    .slice(0, 3);
 
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
@@ -639,7 +702,7 @@ export default function Current({
         />
       </div>
 
-      <p className="font-mono text-sm md:text-[15px] text-muted mt-9 md:mt-3 text-center">
+      <p className="text-sm md:text-[15px] text-fuchsia mt-9 md:mt-3 text-center">
         <span className="md:hidden">
           tap to explore · click headphones to cycle through recently played
           tracks

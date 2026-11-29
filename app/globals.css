@@ -32,10 +32,27 @@ body {
   html {
     scroll-behavior: auto;
   }
+
+  .cursor-trail-dot,
+  .animate-eq {
+    animation: none !important;
+  }
+
+  body.cursor-none,
+  body.cursor-none a,
+  body.cursor-none button,
+  body.cursor-none [data-cursor-hover] {
+    cursor: auto;
+  }
+
+  #ink-cursor,
+  .cursor-trail-dot {
+    display: none !important;
+  }
 }
 
 .eyebrow {
-  @apply font-mono text-sm uppercase tracking-[0.12em] text-fuchsia flex items-center gap-2 mb-4;
+  @apply font-sans text-sm font-medium text-fuchsia flex items-center gap-2 mb-4;
 }
 .eyebrow::before {
   content: "";

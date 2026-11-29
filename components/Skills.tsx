@@ -148,7 +148,7 @@ export default function Skills() {
               {items.map(({ label, icon: Icon, color }) => (
                 <span
                   key={label}
-                  className="inline-flex items-center gap-2 font-mono text-xs px-2.5 py-1.5 rounded-full bg-zinc-100 dark:bg-white/5 text-ink-soft dark:text-white/50"
+                  className="inline-flex items-center gap-2 text-xs px-2.5 py-1.5 rounded-full bg-zinc-100 dark:bg-white/5 text-ink-soft dark:text-white/50"
                 >
                   {Icon && (
                     <Icon className="w-4 h-4 flex-shrink-0" style={{ color }} />
