@@ -8,19 +8,19 @@ export default function About() {
       <div className="space-y-4 text-[15px] leading-relaxed text-ink-soft dark:text-white/80">
         <p>
           I grew up in <span className="text-[#232D4B] dark:text-[#6B7FBF]">Charlottesville</span>, {" "}
-          <span className="text-[#E57200] dark:text-[#F5A64D]">Virginia</span>, and my CS journey went from Scratch
-          blocks to robotics and eventually landed on Racket in my first year at Northeastern,
-          which was a super fun place to start from zero.
+          <span className="text-[#E57200] dark:text-[#F5A64D]">Virginia</span>, and have always loved making things,
+          from Scratch projects and Snap Circuits to robotics and Arduino. That interest led me to study computer science 
+          at Northeastern, where I loved my first CS course in Racket because it focused on understanding what a program 
+          is doing, not just getting it to work.
         </p>
         <p>
-          I haven't stopped building since, whether it be end-to-end Android features at
-          Priceline or full-stack web applications at {" "}
-          <a href="https://c4cneu.com" rel="noreferrer" className="text-[#605ACD] hover:font-semibold transition-colors" data-cursor-hover target="_blank">Code4Community</a>. 
-          I'm currently a software engineer co-op at {" "}
+          I still enjoy figuring out how things work, and applying that understanding to problems that matter. I’ve 
+          worked on Android features for Priceline and tools that help local nonprofits coordinate food distribution. I’m 
+          now a software engineer co-op at {" "}
           <a href="https://www.whoop.com" rel="noreferrer" className="text-black dark:text-white hover:font-semibold transition-colors" data-cursor-hover target="_blank">WHOOP</a>{" "}
           and Director of Operations at {" "}
-          <a href="https://c4cneu.com" rel="noreferrer" className="text-[#605ACD] hover:font-semibold transition-colors" data-cursor-hover target="_blank">Code4Community</a>
-          , two environments where I've learned what it means to build under real pressure and for real people.
+          <a href="https://c4cneu.com" rel="noreferrer" className="text-[#605ACD] hover:font-semibold transition-colors" data-cursor-hover target="_blank">Code4Community</a>. 
+          These experiences have drawn me toward technology that responds to real needs.
         </p>
         <p>
           Outside of work, I love trying new restaurants (and rating them on Beli), staying
